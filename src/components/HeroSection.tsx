@@ -3,7 +3,7 @@ import { ArrowRight, Zap, Shield, Truck } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/ProductCard";
-import { PRODUCTS } from "@/lib/mock-products";
+import { useProducts } from "@/hooks/useProducts";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
@@ -17,10 +17,13 @@ const fadeUp = {
 const features = [
   { icon: Zap, title: "Lightning Fast", desc: "Same-day processing on all orders" },
   { icon: Shield, title: "Secure Payments", desc: "End-to-end encrypted transactions" },
-  { icon: Truck, title: "Free Shipping", desc: "On orders over $99" },
+  { icon: Truck, title: "Free Shipping", desc: "On orders over ₹999" },
 ];
 
 export function HeroSection() {
+  const { products } = useProducts();
+  const featuredProducts = products.filter((product) => product.status === "published").slice(0, 4);
+
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-24 pb-16">
       {/* Background effects */}
@@ -114,7 +117,7 @@ export function HeroSection() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {PRODUCTS.filter(p => p.status === "published").slice(0, 4).map((product, i) => (
+            {featuredProducts.map((product, i) => (
               <ProductCard key={product.id} product={product} index={i} />
             ))}
           </div>

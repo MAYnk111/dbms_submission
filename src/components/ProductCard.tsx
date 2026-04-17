@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/hooks/useCart";
 import type { Product } from "@/lib/mock-products";
+import { formatINR } from "@/utils/money";
 
 export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
   const { addItem } = useCart();
@@ -47,7 +48,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
           </Link>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-xl font-bold gradient-text">${product.price}</span>
+          <span className="text-xl font-bold gradient-text">{formatINR(product.price)}</span>
           <Button
             variant="neon"
             size="sm"

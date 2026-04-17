@@ -1,9 +1,13 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ShoppingCart, Menu, X, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { ShoppingCart, Menu, X, Sparkles, LogOut, User } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/hooks/useCart";
+import { useAuth } from "@/hooks/useAuth";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -13,8 +17,46 @@ const navLinks = [
 
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [role, setRole] = useState<"buyer" | "seller">("buyer");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const location = useLocation();
   const { totalItems } = useCart();
+  const { user, isAuthenticated, login, register, logout } = useAuth();
+
+  useEffect(() => {
+    if (!isAuthOpen) {
+      setAuthError(null);
+    }
+  }, [isAuthOpen]);
+
+  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthLoading(true);
+    setAuthError(null);
+
+    try {
+      if (authMode === "login") {
+        await login(email, password);
+      } else {
+        await register({ name, email, password, role });
+      }
+
+      setIsAuthOpen(false);
+      setName("");
+      setEmail("");
+      setPassword("");
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Authentication failed");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   return (
     <motion.header
@@ -81,9 +123,21 @@ export function Navbar() {
                 )}
               </Button>
             </Link>
-            <Button variant="neon" size="sm" className="hidden md:flex">
-              Sign In
-            </Button>
+            {isAuthenticated ? (
+              <div className="hidden md:flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-border bg-background/50 px-3 py-1.5 text-sm">
+                  <User className="w-4 h-4 text-primary" />
+                  <span className="text-foreground">{user?.name}</span>
+                </div>
+                <Button variant="ghost" size="sm" onClick={logout}>
+                  <LogOut className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button variant="neon" size="sm" className="hidden md:flex" onClick={() => setIsAuthOpen(true)}>
+                Sign In
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
@@ -113,12 +167,94 @@ export function Navbar() {
                 {link.label}
               </Link>
             ))}
-            <Button variant="neon" size="sm" className="w-full mt-3">
-              Sign In
-            </Button>
+            {isAuthenticated ? (
+              <Button variant="ghost" size="sm" className="w-full mt-3" onClick={logout}>
+                <LogOut className="w-4 h-4" /> Sign Out
+              </Button>
+            ) : (
+              <Button variant="neon" size="sm" className="w-full mt-3" onClick={() => setIsAuthOpen(true)}>
+                Sign In
+              </Button>
+            )}
           </motion.div>
         )}
       </div>
+
+      <Dialog open={isAuthOpen} onOpenChange={setIsAuthOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{authMode === "login" ? "Sign in" : "Create your account"}</DialogTitle>
+            <DialogDescription>
+              Use the backend to log in as a buyer or seller and keep the session in your browser.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant={authMode === "login" ? "neon" : "outline"}
+              className="flex-1"
+              onClick={() => setAuthMode("login")}
+            >
+              Login
+            </Button>
+            <Button
+              type="button"
+              variant={authMode === "register" ? "neon" : "outline"}
+              className="flex-1"
+              onClick={() => setAuthMode("register")}
+            >
+              Register
+            </Button>
+          </div>
+
+          <form className="space-y-4" onSubmit={submitAuth}>
+            {authMode === "register" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Name</Label>
+                  <Input id="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Role</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(["buyer", "seller"] as const).map((itemRole) => (
+                      <button
+                        key={itemRole}
+                        type="button"
+                        onClick={() => setRole(itemRole)}
+                        className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                          role === itemRole
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {itemRole}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" />
+            </div>
+
+            {authError && <p className="text-sm text-destructive">{authError}</p>}
+
+            <DialogFooter>
+              <Button type="submit" variant="neon" disabled={authLoading} className="w-full">
+                {authLoading ? "Please wait..." : authMode === "login" ? "Sign in" : "Create account"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </motion.header>
   );
 }

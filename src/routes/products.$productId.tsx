@@ -5,17 +5,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { useCart } from "@/hooks/useCart";
-import { PRODUCTS } from "@/lib/mock-products";
+import { useProducts } from "@/hooks/useProducts";
+import { formatINR } from "@/utils/money";
 
 export const Route = createFileRoute("/products/$productId")({
   head: ({ params }) => {
-    const product = PRODUCTS.find((p) => p.id === params.productId);
     return {
       meta: [
-        { title: product ? `${product.name} — NeonMart` : "Product — NeonMart" },
-        { name: "description", content: product?.description ?? "" },
-        { property: "og:title", content: product?.name ?? "Product" },
-        { property: "og:description", content: product?.description ?? "" },
+        { title: `Product ${params.productId} — NeonMart` },
+        { name: "description", content: "Browse premium marketplace products." },
+        { property: "og:title", content: "Product — NeonMart" },
+        { property: "og:description", content: "Browse premium marketplace products." },
       ],
     };
   },
@@ -32,9 +32,26 @@ export const Route = createFileRoute("/products/$productId")({
 
 function ProductDetailPage() {
   const { productId } = Route.useParams();
-  const product = PRODUCTS.find((p) => p.id === productId);
+  const { products, loading, error } = useProducts();
+  const product = products.find((currentProduct) => currentProduct.id === productId);
   const { addItem } = useCart();
   const [qty, setQty] = useState(1);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-28 flex items-center justify-center text-muted-foreground">
+        Loading product...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen pt-28 flex items-center justify-center text-destructive">
+        {error}
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -96,7 +113,7 @@ function ProductDetailPage() {
 
               <p className="text-muted-foreground leading-relaxed">{product.description}</p>
 
-              <div className="text-4xl font-bold gradient-text">${product.price}</div>
+              <div className="text-4xl font-bold gradient-text">{formatINR(product.price)}</div>
 
               <div className="flex items-center gap-4">
                 <div className="flex items-center glass rounded-xl">
@@ -120,9 +137,13 @@ function ProductDetailPage() {
                   className="flex-1"
                   disabled={product.stock === 0}
                   onClick={() => {
-                    for (let i = 0; i < qty; i++) {
-                      addItem({ id: product.id, name: product.name, price: product.price, image: product.image });
-                    }
+                    addItem({
+                      id: product.id,
+                      name: product.name,
+                      price: product.price,
+                      image: product.image,
+                      quantity: qty,
+                    });
                   }}
                 >
                   <ShoppingCart className="w-5 h-5" />

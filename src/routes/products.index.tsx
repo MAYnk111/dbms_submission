@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { Footer } from "@/components/Footer";
-import { PRODUCTS, CATEGORIES } from "@/lib/mock-products";
 import { Button } from "@/components/ui/button";
+import { useProducts } from "@/hooks/useProducts";
 
 export const Route = createFileRoute("/products/")({
   head: () => ({
@@ -22,8 +22,11 @@ export const Route = createFileRoute("/products/")({
 function ProductsPage() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const { products, loading, error } = useProducts();
 
-  const filtered = PRODUCTS.filter((p) => {
+  const categories = ["All", ...Array.from(new Set(products.map((product) => product.category)))];
+
+  const filtered = products.filter((p) => {
     const matchesCategory = activeCategory === "All" || p.category === activeCategory;
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch && p.status === "published";
@@ -62,7 +65,7 @@ function ProductsPage() {
               />
             </div>
             <div className="flex gap-2 flex-wrap">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <Button
                   key={cat}
                   variant={activeCategory === cat ? "neon" : "glass"}
@@ -76,13 +79,19 @@ function ProductsPage() {
           </motion.div>
 
           {/* Product grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filtered.map((product, i) => (
-              <ProductCard key={product.id} product={product} index={i} />
-            ))}
-          </div>
+          {loading ? (
+            <div className="py-20 text-center text-muted-foreground">Loading products...</div>
+          ) : error ? (
+            <div className="py-20 text-center text-destructive">{error}</div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {filtered.map((product, i) => (
+                  <ProductCard key={product.id} product={product} index={i} />
+                ))}
+              </div>
 
-          {filtered.length === 0 && (
+              {filtered.length === 0 && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -91,6 +100,8 @@ function ProductsPage() {
               <p className="text-lg">No products found</p>
               <p className="text-sm mt-1">Try adjusting your search or filters</p>
             </motion.div>
+              )}
+            </>
           )}
         </div>
       </div>

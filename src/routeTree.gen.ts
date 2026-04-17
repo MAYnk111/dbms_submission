@@ -14,6 +14,8 @@ import { Route as CartRouteImport } from './routes/cart'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ProductsIndexRouteImport } from './routes/products.index'
 import { Route as ProductsProductIdRouteImport } from './routes/products.$productId'
+import { Route as OrderTrackingOrderIdRouteImport } from './routes/order-tracking.$orderId'
+import { Route as OrderSuccessOrderIdRouteImport } from './routes/order-success.$orderId'
 
 const SellerRoute = SellerRouteImport.update({
   id: '/seller',
@@ -40,11 +42,23 @@ const ProductsProductIdRoute = ProductsProductIdRouteImport.update({
   path: '/products/$productId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrderTrackingOrderIdRoute = OrderTrackingOrderIdRouteImport.update({
+  id: '/order-tracking/$orderId',
+  path: '/order-tracking/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderSuccessOrderIdRoute = OrderSuccessOrderIdRouteImport.update({
+  id: '/order-success/$orderId',
+  path: '/order-success/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/seller': typeof SellerRoute
+  '/order-success/$orderId': typeof OrderSuccessOrderIdRoute
+  '/order-tracking/$orderId': typeof OrderTrackingOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/products/': typeof ProductsIndexRoute
 }
@@ -52,6 +66,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/seller': typeof SellerRoute
+  '/order-success/$orderId': typeof OrderSuccessOrderIdRoute
+  '/order-tracking/$orderId': typeof OrderTrackingOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/products': typeof ProductsIndexRoute
 }
@@ -60,19 +76,37 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/seller': typeof SellerRoute
+  '/order-success/$orderId': typeof OrderSuccessOrderIdRoute
+  '/order-tracking/$orderId': typeof OrderTrackingOrderIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/products/': typeof ProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cart' | '/seller' | '/products/$productId' | '/products/'
+  fullPaths:
+    | '/'
+    | '/cart'
+    | '/seller'
+    | '/order-success/$orderId'
+    | '/order-tracking/$orderId'
+    | '/products/$productId'
+    | '/products/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/seller' | '/products/$productId' | '/products'
+  to:
+    | '/'
+    | '/cart'
+    | '/seller'
+    | '/order-success/$orderId'
+    | '/order-tracking/$orderId'
+    | '/products/$productId'
+    | '/products'
   id:
     | '__root__'
     | '/'
     | '/cart'
     | '/seller'
+    | '/order-success/$orderId'
+    | '/order-tracking/$orderId'
     | '/products/$productId'
     | '/products/'
   fileRoutesById: FileRoutesById
@@ -81,6 +115,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CartRoute: typeof CartRoute
   SellerRoute: typeof SellerRoute
+  OrderSuccessOrderIdRoute: typeof OrderSuccessOrderIdRoute
+  OrderTrackingOrderIdRoute: typeof OrderTrackingOrderIdRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
 }
@@ -122,6 +158,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/order-tracking/$orderId': {
+      id: '/order-tracking/$orderId'
+      path: '/order-tracking/$orderId'
+      fullPath: '/order-tracking/$orderId'
+      preLoaderRoute: typeof OrderTrackingOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order-success/$orderId': {
+      id: '/order-success/$orderId'
+      path: '/order-success/$orderId'
+      fullPath: '/order-success/$orderId'
+      preLoaderRoute: typeof OrderSuccessOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -129,9 +179,20 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CartRoute: CartRoute,
   SellerRoute: SellerRoute,
+  OrderSuccessOrderIdRoute: OrderSuccessOrderIdRoute,
+  OrderTrackingOrderIdRoute: OrderTrackingOrderIdRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
   ProductsIndexRoute: ProductsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
